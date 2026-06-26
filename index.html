@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>포물선 운동 시뮬레이터 - 농구 자유투</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Pretendard', -apple-system, 'Malgun Gothic', sans-serif;
+    background: #f3f4f6;
+    color: #111827;
+    padding: 16px;
+    line-height: 1.5;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    color: #6b7280;
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+  }
+  @media (max-width: 800px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  .canvas-wrap {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f9fafb;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .control-card {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .control-card h3 {
+    font-size: 13px;
+    color: #374151;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .slider-row {
+    margin-bottom: 10px;
+  }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .slider-label span:last-child {
+    font-weight: 600;
+    color: #2563eb;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: #2563eb;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid #d1d5db;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  button:hover { background: #f3f4f6; }
+  button.primary {
+    background: #2563eb;
+    color: #fff;
+    border-color: #2563eb;
+  }
+  button.primary:hover { background: #1d4ed8; }
+  .metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .metric {
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 8px;
+  }
+  .metric-label {
+    font-size: 11px;
+    color: #6b7280;
+    margin-bottom: 2px;
+  }
+  .metric-value {
+    font-size: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .equation {
+    background: #f3f4f6;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: 'Cambria Math', 'Times New Roman', serif;
+    font-size: 14px;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .result-banner {
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .result-success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+  .result-fail {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+  }
+  .result-ready {
+    background: #f3f4f6;
+    color: #6b7280;
+    border: 1px solid #d1d5db;
+  }
+  .info-box {
+    margin-top: 16px;
+    padding: 12px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #1e3a8a;
+  }
+  .info-box h4 { margin-bottom: 6px; font-size: 13px; }
+  .info-box ul { margin-left: 18px; }
+  .info-box li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>포물선 운동으로 알아보는 이차함수의 최댓값</h1>
+  <p class="subtitle">농구 자유투 시뮬레이터 · 각도와 속도를 조절하여 골대에 공을 넣어보세요</p>
+
+  <div class="main-grid">
+    <div>
+      <div class="canvas-wrap">
+        <canvas id="cv" width="720" height="440"></canvas>
+      </div>
+      <div class="equation" id="eq">
+        y = -0.025x² + 1.00x + 2.0
+      </div>
+      <div class="result-banner result-ready" id="result">
+        발사 버튼을 눌러 공을 던져보세요
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="control-card">
+        <h3>발사 조건</h3>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>발사 각도</span><span id="angleVal">45°</span>
+          </div>
+          <input type="range" id="angle" min="10" max="80" value="45" step="1">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>초기 속도</span><span id="velVal">9.0 m/s</span>
+          </div>
+          <input type="range" id="vel" min="4" max="15" value="9" step="0.1">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>발사 높이</span><span id="hVal">2.0 m</span>
+          </div>
+          <input type="range" id="h" min="1" max="3" value="2" step="0.1">
+        </div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button class="primary" id="shoot">발사</button>
+          <button id="reset">초기화</button>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <h3>계산 결과</h3>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">최고점 높이</div>
+            <div class="metric-value" id="maxY">3.1 m</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">최고점 위치</div>
+            <div class="metric-value" id="maxX">8.3 m</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">최대 도달거리</div>
+            <div class="metric-value" id="range">9.5 m</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">체공 시간</div>
+            <div class="metric-value" id="time">1.5 s</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="control-card">
+        <h3>골대 위치</h3>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>골대까지 거리</span><span id="hoopXVal">7.0 m</span>
+          </div>
+          <input type="range" id="hoopX" min="4" max="10" value="7" step="0.1">
+        </div>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>골대 높이</span><span id="hoopYVal">3.05 m</span>
+          </div>
+          <input type="range" id="hoopY" min="2.5" max="3.5" value="3.05" step="0.05">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <h4>탐구 안내</h4>
+    <ul>
+      <li>포물선 방정식: y = -(g / (2v²cos²θ)) · x² + (tanθ) · x + h₀ (중력가속도 g = 9.8 m/s²)</li>
+      <li>이차함수 y = ax² + bx + c의 꼭짓점이 곧 공의 최고점입니다. (a &lt; 0이므로 최댓값)</li>
+      <li>꼭짓점 공식 x = -b/(2a)로 최고점의 수평 위치를 구할 수 있습니다.</li>
+      <li>같은 거리를 보낼 때 가장 효율적인 각도는 정말 45°일까요? 발사 높이를 바꿔가며 확인해 보세요.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+
+// 좌표 변환: 실세계(m) → 캔버스(px)
+const SCALE = 50; // 1m = 50px
+const ORIGIN_X = 40;
+const ORIGIN_Y = H - 40;
+function toPx(x, y) {
+  return [ORIGIN_X + x * SCALE, ORIGIN_Y - y * SCALE];
+}
+
+// 상태
+let angle = 45, vel = 9, h0 = 2;
+let hoopX = 7, hoopY = 3.05;
+let ballPath = []; // 발사된 공의 궤적 점들
+let animating = false;
+let animT = 0;
+let lastResult = null;
+
+const g = 9.8;
+
+function computeTrajectory() {
+  const theta = angle * Math.PI / 180;
+  const a = -g / (2 * vel * vel * Math.cos(theta) * Math.cos(theta));
+  const b = Math.tan(theta);
+  const c = h0;
+  // 꼭짓점
+  const vx = -b / (2 * a);
+  const vy = a * vx * vx + b * vx + c;
+  // 지면 도달 시간/거리 (y=0)
+  // 0 = a x^2 + b x + c → 양의 근
+  const disc = b * b - 4 * a * c;
+  let xLand = 0;
+  if (disc >= 0) {
+    const r1 = (-b + Math.sqrt(disc)) / (2 * a);
+    const r2 = (-b - Math.sqrt(disc)) / (2 * a);
+    xLand = Math.max(r1, r2);
+  }
+  const tFlight = xLand / (vel * Math.cos(theta));
+  return { a, b, c, vx, vy, xLand, tFlight };
+}
+
+function drawGrid() {
+  ctx.clearRect(0, 0, W, H);
+  // 배경
+  ctx.fillStyle = '#f9fafb';
+  ctx.fillRect(0, 0, W, H);
+  // 격자 (1m 간격)
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1;
+  ctx.font = '10px sans-serif';
+  ctx.fillStyle = '#9ca3af';
+  for (let x = 0; x <= 13; x++) {
+    const [px] = toPx(x, 0);
+    ctx.beginPath();
+    ctx.moveTo(px, 20);
+    ctx.lineTo(px, ORIGIN_Y);
+    ctx.stroke();
+    if (x % 2 === 0) ctx.fillText(x + 'm', px - 8, ORIGIN_Y + 14);
+  }
+  for (let y = 0; y <= 7; y++) {
+    const [, py] = toPx(0, y);
+    ctx.beginPath();
+    ctx.moveTo(ORIGIN_X, py);
+    ctx.lineTo(W - 10, py);
+    ctx.stroke();
+    if (y % 1 === 0) ctx.fillText(y + 'm', 8, py + 3);
+  }
+  // 축
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(ORIGIN_X, 20);
+  ctx.lineTo(ORIGIN_X, ORIGIN_Y);
+  ctx.lineTo(W - 10, ORIGIN_Y);
+  ctx.stroke();
+}
+
+function drawHoop() {
+  const [hx, hy] = toPx(hoopX, hoopY);
+  // 골대 기둥
+  ctx.strokeStyle = '#6b7280';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(hx + 25, hy);
+  ctx.lineTo(hx + 25, ORIGIN_Y);
+  ctx.stroke();
+  // 백보드
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#374151';
+  ctx.lineWidth = 2;
+  ctx.fillRect(hx + 22, hy - 30, 6, 40);
+  ctx.strokeRect(hx + 22, hy - 30, 6, 40);
+  // 림 (가로 막대)
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(hx - 5, hy);
+  ctx.lineTo(hx + 22, hy);
+  ctx.stroke();
+  // 그물
+  ctx.strokeStyle = '#9ca3af';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(hx - 5 + i * 7, hy);
+    ctx.lineTo(hx + 2 + i * 4, hy + 15);
+    ctx.stroke();
+  }
+}
+
+function drawPredictedCurve() {
+  // 슬라이더로 조절중인 예측 궤적 (점선)
+  const { a, b, c, xLand } = computeTrajectory();
+  ctx.strokeStyle = '#9ca3af';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  const endX = Math.max(xLand, hoopX + 1);
+  let started = false;
+  for (let x = 0; x <= endX; x += 0.05) {
+    const y = a * x * x + b * x + c;
+    if (y < 0) break;
+    const [px, py] = toPx(x, y);
+    if (!started) { ctx.moveTo(px, py); started = true; }
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawVertex() {
+  const { vx, vy } = computeTrajectory();
+  if (vx < 0 || vy < 0) return;
+  const [px, py] = toPx(vx, vy);
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.arc(px, py, 4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#dc2626';
+  ctx.font = '11px sans-serif';
+  ctx.fillText('최고점 (' + vx.toFixed(1) + ', ' + vy.toFixed(1) + ')', px + 8, py - 6);
+}
+
+function drawBall(x, y) {
+  const [px, py] = toPx(x, y);
+  ctx.fillStyle = '#ea580c';
+  ctx.beginPath();
+  ctx.arc(px, py, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#7c2d12';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // 농구공 선
+  ctx.beginPath();
+  ctx.moveTo(px - 8, py);
+  ctx.lineTo(px + 8, py);
+  ctx.moveTo(px, py - 8);
+  ctx.lineTo(px, py + 8);
+  ctx.stroke();
+}
+
+function drawPath() {
+  if (ballPath.length < 2) return;
+  ctx.strokeStyle = '#2563eb';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < ballPath.length; i++) {
+    const [px, py] = toPx(ballPath[i][0], ballPath[i][1]);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+}
+
+function render() {
+  drawGrid();
+  drawHoop();
+  if (!animating) drawPredictedCurve();
+  drawVertex();
+  drawPath();
+  if (!animating) {
+    // 발사 위치 공
+    drawBall(0, h0);
+  }
+}
+
+function updateMetrics() {
+  const { a, b, c, vx, vy, xLand, tFlight } = computeTrajectory();
+  document.getElementById('eq').textContent =
+    'y = ' + a.toFixed(3) + 'x² + ' + b.toFixed(2) + 'x + ' + c.toFixed(1);
+  document.getElementById('maxY').textContent = vy.toFixed(2) + ' m';
+  document.getElementById('maxX').textContent = vx.toFixed(2) + ' m';
+  document.getElementById('range').textContent = xLand.toFixed(2) + ' m';
+  document.getElementById('time').textContent = tFlight.toFixed(2) + ' s';
+}
+
+function shoot() {
+  if (animating) return;
+  const { a, b, c, xLand } = computeTrajectory();
+  const theta = angle * Math.PI / 180;
+  const totalT = xLand / (vel * Math.cos(theta));
+  ballPath = [];
+  animating = true;
+  animT = 0;
+  lastResult = null;
+  const startTime = performance.now();
+  const dur = Math.max(800, totalT * 600); // 시각화용 시간
+
+  function step(now) {
+    const elapsed = (now - startTime) / dur;
+    const t = Math.min(1, elapsed) * totalT;
+    const x = vel * Math.cos(theta) * t;
+    const y = h0 + vel * Math.sin(theta) * t - 0.5 * g * t * t;
+    ballPath.push([x, Math.max(0, y)]);
+    drawGrid();
+    drawHoop();
+    drawVertex();
+    drawPath();
+    drawBall(x, Math.max(0, y));
+
+    // 골 판정: 골대 근처 지나가는지
+    if (lastResult === null) {
+      const dx = Math.abs(x - hoopX);
+      const dy = Math.abs(y - hoopY);
+      if (dx < 0.25 && dy < 0.25) {
+        lastResult = 'success';
+      }
+    }
+
+    if (elapsed < 1 && y >= 0) {
+      requestAnimationFrame(step);
+    } else {
+      animating = false;
+      if (lastResult === 'success') {
+        showResult('골인! 성공했습니다.', 'success');
+      } else {
+        showResult('아쉽네요. 각도나 속도를 조절해보세요.', 'fail');
+      }
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+function showResult(msg, type) {
+  const el = document.getElementById('result');
+  el.textContent = msg;
+  el.className = 'result-banner result-' + type;
+}
+
+function reset() {
+  ballPath = [];
+  animating = false;
+  lastResult = null;
+  showResult('발사 버튼을 눌러 공을 던져보세요', 'ready');
+  render();
+}
+
+// 이벤트
+function bindSlider(id, valId, unit, fn) {
+  const s = document.getElementById(id);
+  const v = document.getElementById(valId);
+  s.addEventListener('input', () => {
+    const val = parseFloat(s.value);
+    fn(val);
+    v.textContent = (Number.isInteger(val) ? val : val.toFixed(unit === '°' ? 0 : 2)) + unit;
+    if (!animating) {
+      ballPath = [];
+      lastResult = null;
+      updateMetrics();
+      render();
+    }
+  });
+}
+
+bindSlider('angle', 'angleVal', '°', v => { angle = v; document.getElementById('angleVal').textContent = v + '°'; });
+bindSlider('vel', 'velVal', ' m/s', v => { vel = v; document.getElementById('velVal').textContent = v.toFixed(1) + ' m/s'; });
+bindSlider('h', 'hVal', ' m', v => { h0 = v; document.getElementById('hVal').textContent = v.toFixed(1) + ' m'; });
+bindSlider('hoopX', 'hoopXVal', ' m', v => { hoopX = v; document.getElementById('hoopXVal').textContent = v.toFixed(1) + ' m'; });
+bindSlider('hoopY', 'hoopYVal', ' m', v => { hoopY = v; document.getElementById('hoopYVal').textContent = v.toFixed(2) + ' m'; });
+
+document.getElementById('shoot').addEventListener('click', shoot);
+document.getElementById('reset').addEventListener('click', reset);
+
+updateMetrics();
+render();
+</script>
+</body>
+</html>
